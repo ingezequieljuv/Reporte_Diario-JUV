@@ -1,6 +1,6 @@
 // Copia sin internet de la app "Reporte diario de obra".
 // Si cambias index.html u otro archivo, sube también este archivo con un número de VERSION nuevo.
-const VERSION = 'reporte-obra-v1';
+const VERSION = 'reporte-obra-v2';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const ARCHIVOS = [
   './jspdf.umd.min.js',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './favicon.png'
 ];
 
 self.addEventListener('install', e => {
