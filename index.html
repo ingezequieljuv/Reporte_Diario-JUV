@@ -131,7 +131,8 @@ canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);ma
   <section>
     <h2>Así se verá el texto</h2>
     <div class="chat"><div class="bubble" id="prev"></div></div>
-    <p class="hint">Al compartir, el texto también se copia solo. Si WhatsApp no lo pone con las fotos, mantén presionado en el comentario y pega.</p>
+    <label class="sw" style="margin-top:14px"><input type="checkbox" id="conTexto"> Mandar el texto pegado a las fotos</label>
+    <p class="hint">Apagado (recomendado): se mandan solo las fotos y el texto queda copiado; en WhatsApp lo pegas como comentario y todo llega en un solo álbum. Al compartir, el texto también se copia solo. Si WhatsApp no lo pone con las fotos, mantén presionado en el comentario y pega.</p>
   </section>
 </main>
 
@@ -296,7 +297,9 @@ $('share').addEventListener('click',()=>{
   const t=texto();copiar(t);const files=fotos.map(f=>f.file);
   if(LG.on){if(!lgCalc().ok){toast('Completa el larguillo o desactívalo');return}if(lgFile)files.push(lgFile)}
   if(!files.length){toast('Agrega fotos o el larguillo');return}
-  compartir(files,t);
+  const conTexto=$('conTexto').checked;store.set('rep_ct',conTexto);
+  if(!conTexto)toast('Texto copiado: en WhatsApp pégalo como comentario');
+  compartir(files,conTexto?t:'');
 });
 $('soloLg').addEventListener('click',()=>{if(!lgCalc().ok){toast('Escribe cadenamiento y longitud');return}if(!lgFile){toast('Un momento, generando…');return}compartir([lgFile],'')});
 $('copy').addEventListener('click',()=>{copiar(texto());toast('Texto copiado')});
@@ -320,6 +323,7 @@ $('hoy').addEventListener('click',()=>{$('fecha').value=hoy();preview()});
 $('limpiar').addEventListener('click',()=>{$('obs').value='';guardar();preview()});
 
 $('fecha').value=hoy();$('lgOn').checked=LG.on;$('ini').value=LG.ini;$('finc').value=LG.fin;$('ancho').value=LG.ancho;$('elab').value=LG.elab;
+$('conTexto').checked=store.get('rep_ct')===true;
 tendUI();segs();render();
 if(document.fonts)document.fonts.ready.then(dibujar);
 
