@@ -1,6 +1,6 @@
 // Copia sin internet de la app "Reporte diario de obra".
 // Si cambias index.html u otro archivo, sube también este archivo con un número de VERSION nuevo.
-const VERSION = 'reporte-obra-v4';
+const VERSION = 'reporte-obra-v5';
 const ARCHIVOS = [
   './',
   './index.html',

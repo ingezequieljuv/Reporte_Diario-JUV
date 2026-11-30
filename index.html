@@ -45,6 +45,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--vest);ou
 .thumbs button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .tend{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .tend .x{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.hrow span{color:var(--mute)}.hrow .x,.tend .x{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}.hrow .x.sure{background:#c0392b;color:#fff;border-color:#c0392b;font-size:13px}textarea.auto{min-height:44px;overflow:hidden}
 .lane{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,110px);align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .lane input[type=checkbox]{width:26px;height:26px;min-height:0}
 .lane span{font-weight:700}
@@ -90,7 +91,8 @@ canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);ma
 
   <section class="card">
     <h2><span class="n">3</span>Larguillo</h2>
-    <label class="sw"><input type="checkbox" id="lgOn"> Incluir larguillo al compartir</label>
+    <label class="sw"><input type="checkbox" id="lgOn"> Mandar larguillo de hoy</label>
+    <label class="sw" style="margin-top:8px"><input type="checkbox" id="lgAcu"> Mandar larguillo acumulado</label>
     <label>Cuerpo</label>
     <div class="seg" id="cuerpo">
       <button type="button" data-v="A">A · Armería → Manzanillo</button>
@@ -121,11 +123,27 @@ canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);ma
       <button type="button" data-v="png">Imagen</button>
       <button type="button" data-v="pdf">PDF</button>
     </div>
-    <canvas id="cv" width="2000" height="1100" aria-label="Vista previa del larguillo"></canvas>
+    <p class="hint" style="margin-top:14px"><b>Larguillo de hoy</b> (lo de hoy en negro, días anteriores en gris)</p>
+    <canvas id="cv" width="2000" height="1100" aria-label="Larguillo de hoy"></canvas>
+    <p class="hint" style="margin-top:14px"><b>Larguillo acumulado</b></p>
+    <canvas id="cv2" width="2000" height="1100" aria-label="Larguillo acumulado"></canvas>
     <div class="btnrow">
       <button class="small" id="usar" type="button">Pasar cadenamiento y cuerpo al reporte</button>
-      <button class="small" id="soloLg" type="button">Compartir solo el larguillo</button>
+      <button class="small" id="soloLg" type="button">Compartir solo larguillos</button>
     </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>Avances guardados</h2>
+    <button class="small" id="guardarAv" type="button" style="width:100%;background:var(--vest);color:#1b1d1f;border-color:var(--vest);min-height:48px;font-size:16px">Guardar avance de hoy</button>
+    <p class="hint" id="prevInfo"></p>
+    <label>Acumulado de</label>
+    <div class="seg" id="acuFiltro">
+      <button type="button" data-v="act">Esta actividad</button>
+      <button type="button" data-v="todas">Todas las actividades</button>
+    </div>
+    <div id="hist" style="margin-top:12px"></div>
+    <p class="hint">Se guarda por fecha, cuerpo y actividad. Si guardas otra vez el mismo día, se actualiza. Los avances se quedan en este teléfono.</p>
   </section>
 
   <section>
@@ -162,7 +180,6 @@ let actual=ACT[store.get('rep_act')]?store.get('rep_act'):'base';
 let fotos=[];
 const LG=Object.assign({on:true,cuerpo:'A',sentido:'asc',ini:'',fin:'',ancho:'3.50',elab:'Ing. Cesar Ezequiel Tafoya Garibay',formato:'png',tendidos:[{c:0,a:'',b:''}]},store.get('rep_lg2')||{});
 if(!Array.isArray(LG.tendidos)||!LG.tendidos.length)LG.tendidos=[{c:0,a:'',b:''}];
-let lgFile=null;
 
 function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fechaTexto(v){if(!v)return'';const[y,m,d]=v.split('-').map(Number);const f=new Date(y,m-1,d);return DIAS[f.getDay()]+' '+String(d).padStart(2,'0')+'/'+MESES[m-1]+'/'+y}
@@ -178,15 +195,16 @@ function render(){
   const a=ACT[actual],g=datos();
   $('chips').innerHTML=Object.entries(ACT).map(([k,x])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===actual}">${esc(x.nombre)}</button>`).join('');
   $('titulo').value=g.titulo??a.titulo;$('obs').value=g.obs??'';
-  $('campos').innerHTML='<div class="row">'+a.campos.map((n,i)=>`<div><label for="c${i}">${esc(n)}</label><input id="c${i}" value="${esc(g.c&&g.c[n]!=null?g.c[n]:'')}"></div>`).join('')+'</div>';
+  $('campos').innerHTML='<div class="row">'+a.campos.map((n,i)=>{const v=esc(g.c&&g.c[n]!=null?g.c[n]:'');return n==='Cadenamiento'?`<div style="grid-column:1/-1"><label for="c${i}">${esc(n)}</label><textarea id="c${i}" class="auto" rows="1">${v}</textarea></div>`:`<div><label for="c${i}">${esc(n)}</label><input id="c${i}" value="${v}"></div>`}).join('')+'</div>';autoAlto();
   preview();
 }
 function guardar(){const a=ACT[actual],c={};a.campos.forEach((n,i)=>c[n]=$('c'+i).value);store.set('rep_'+actual,{titulo:$('titulo').value,obs:$('obs').value,c});store.set('rep_act',actual)}
 function campo(n){const i=ACT[actual].campos.indexOf(n);return i<0?'':$('c'+i).value.trim()}
+function autoAlto(){for(const t of document.querySelectorAll('textarea.auto')){t.style.height='auto';t.style.height=(t.scrollHeight+3)+'px'}}
 function texto(){
   const a=ACT[actual],L=[];const f=fechaTexto($('fecha').value);if(f)L.push(f);
   const t=$('titulo').value.trim();if(t)L.push('*'+t+'*');
-  a.campos.forEach((n,i)=>{const v=$('c'+i).value.trim();if(v)L.push('*'+n+':* '+punto(v))});
+  a.campos.forEach((n,i)=>{const v=$('c'+i).value.trim();if(!v)return;const ls=v.split('\n').map(z=>z.trim()).filter(Boolean);if(ls.length>1){L.push('*'+n+':*');ls.forEach(z=>L.push('• '+punto(z)))}else L.push('*'+n+':* '+punto(v))});
   const o=$('obs').value.trim();if(o){L.push('');L.push('*Observaciones:* '+punto(o))}
   return L.join('\n');
 }
@@ -222,16 +240,51 @@ function lgCalc(){
   return{ini,fin,s,D,ok,ts,tot};
 }
 function paso(D){return D<=60?5:D<=150?10:D<=400?20:D<=1000?50:D<=2500?100:500}
+/* ---------- Avances guardados ---------- */
+let HIST=store.get('rep_hist');if(!Array.isArray(HIST))HIST=[];
+function previos(){const f=$('fecha').value,t=$('titulo').value.trim();return HIST.filter(h=>h.cuerpo===LG.cuerpo&&h.fecha<f&&(LG.acuFiltro==='todas'||h.act===t))}
+function union(iv){const s=iv.map(([a,b])=>[Math.min(a,b),Math.max(a,b)]).sort((p,q)=>p[0]-q[0]);let tot=0,cur=null;for(const [a,b] of s){if(!cur||a>cur[1]){if(cur)tot+=cur[1]-cur[0];cur=[a,b]}else cur[1]=Math.max(cur[1],b)}if(cur)tot+=cur[1]-cur[0];return tot}
+function cobertura(prev,ts){return[0,1,2].map(k=>union([...prev.flatMap(h=>h.ts.filter(t=>t.c===k).map(t=>[t.a,t.b])),...ts.filter(t=>t.c===k).map(t=>[t.a,t.b])]))}
+function dm(f){const p=f.split('-');return p[2]+'/'+p[1]}
+function histUI(){
+  const list=[...HIST].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('hist').innerHTML=list.length?list.map(h=>`<div class="hrow"><div><b>${esc(dm(h.fecha))}/${esc(h.fecha.slice(0,4))} · Cuerpo ${esc(h.cuerpo)}</b><br><span>${esc(h.act)}</span><br><span>${h.ts.map(t=>esc(LANES[t.c]+' '+cad(t.a)+'–'+cad(t.b))).join(' · ')}</span></div><button class="x" type="button" data-hdel="${esc(h.id)}" aria-label="Borrar avance">×</button></div>`).join(''):'<p class="hint">Todavía no hay avances guardados.</p>';
+  for(const b of $('acuFiltro').children)b.setAttribute('aria-pressed',b.dataset.v===(LG.acuFiltro||'act'));
+}
+function guardarAvance(){
+  const c=lgCalc();if(!c.ok||!c.ts.length){toast('Completa el larguillo de hoy primero');return}
+  const f=$('fecha').value,act=$('titulo').value.trim()||'Actividad',id=f+'|'+LG.cuerpo+'|'+act;
+  const e={id,fecha:f,cuerpo:LG.cuerpo,act,ts:c.ts.map(t=>({c:t.c,a:t.a,b:t.b}))};
+  const i=HIST.findIndex(h=>h.id===id);if(i>=0)HIST[i]=e;else HIST.push(e);
+  store.set('rep_hist',HIST);histUI();preview();toast(i>=0?'Avance de hoy actualizado':'Avance guardado');
+}
+
+/* ---------- Dibujo ---------- */
 function dibujar(){
-  const c=lgCalc(),cv=$('cv'),x=cv.getContext('2d'),W=2000,H=1100,CF='"Barlow Condensed",sans-serif',BF='Barlow,sans-serif';
+  const c=lgCalc();
   $('fin').innerHTML=c.ok?`Larguillo del <b>${cad(c.ini)}</b> al <b>${cad(c.fin)}</b> · ${fmt(c.D)} m`+((Math.min(c.ini,c.fin)<44000||Math.max(c.ini,c.fin)>95600)?' · <span class="warn">fuera del tramo 44+000 – 95+600</span>':''):'Escribe el cadenamiento inicial y el final.';
+  const prev=previos();
+  dibujarEn($('cv'),'hoy',c,prev);dibujarEn($('cv2'),'acu',c,prev);
+  $('prevInfo').textContent=prev.length?prev.length+' día(s) anterior(es) guardado(s) en gris para este cuerpo.':'Sin avances anteriores guardados para este cuerpo.';
+  clearTimeout(dibujar.t);dibujar.t=setTimeout(lgArchivo,250);
+}
+function dibujarEn(cv,modo,c,prev){
+  const x=cv.getContext('2d'),W=2000,H=1100,CF='"Barlow Condensed",sans-serif',BF='Barlow,sans-serif';
+  let ini=c.ini,fin=c.fin,s=c.s,ok=c.ok;
+  if(modo==='acu'){
+    const pts=[...prev.flatMap(h=>h.ts.flatMap(t=>[t.a,t.b])),...(c.ok?c.ts.flatMap(t=>[t.a,t.b]):[])].filter(isFinite);
+    const asc=c.ok?c.s>0:LG.sentido==='asc';
+    if(pts.length){const mn=Math.min(...pts),mx=Math.max(...pts);ini=asc?mn:mx;fin=asc?mx:mn;s=asc?1:-1;ok=mn!==mx}else ok=false;
+  }
+  const D=Math.abs(fin-ini);
   x.clearRect(0,0,W,H);x.fillStyle='#fbfaf6';x.fillRect(0,0,W,H);
   x.fillStyle='#24282c';x.fillRect(0,0,W,172);x.fillStyle='#f5d90a';x.fillRect(0,172,W,10);
-  x.fillStyle='#fff';x.font='700 58px '+CF;x.textAlign='left';x.fillText('LARGUILLO DE OBRA',60,82);
-  x.font='500 32px '+BF;x.fillStyle='#d5d9dc';x.fillText(($('titulo').value.trim()||'Actividad')+'  ·  '+(fechaTexto($('fecha').value)||''),60,136);
+  x.fillStyle='#fff';x.font='700 58px '+CF;x.textAlign='left';x.fillText(modo==='acu'?'LARGUILLO ACUMULADO':'LARGUILLO DE OBRA',60,82);
+  const sub=modo==='acu'?((LG.acuFiltro==='todas'?'Todas las actividades':($('titulo').value.trim()||'Actividad'))+'  ·  al '+(fechaTexto($('fecha').value)||'')):(($('titulo').value.trim()||'Actividad')+'  ·  '+(fechaTexto($('fecha').value)||''));
+  x.font='500 32px '+BF;x.fillStyle='#d5d9dc';x.fillText(sub,60,136);
   x.textAlign='right';x.fillStyle='#f5d90a';x.font='700 66px '+CF;x.fillText('CUERPO '+LG.cuerpo,1940,86);
   x.fillStyle='#d5d9dc';x.font='500 28px '+BF;x.fillText('Circulación: '+(LG.cuerpo==='A'?'Armería → Manzanillo':'Manzanillo → Armería'),1940,138);
-  const x0=270,x1=1900,top=290,mH=34,lH=146,gap=0,acH=46;
+  const x0=270,x1=1900,top=290,mH=34,lH=146,acH=46;
   const rows=[{t:'Muro central',y:top,h:mH}];LANES.forEach((n,i)=>rows.push({t:'Carril '+n.toLowerCase(),y:top+mH+i*lH,h:lH,i}));
   rows.push({t:'Acotamiento',y:top+mH+3*lH,h:acH});const bot=top+mH+3*lH+acH;
   x.textAlign='left';
@@ -239,12 +292,18 @@ function dibujar(){
   x.fillStyle='#9aa0a5';x.fillRect(x0,top,x1-x0,mH);
   x.save();x.beginPath();x.rect(x0,top,x1-x0,mH);x.clip();x.strokeStyle='#6f757a';x.lineWidth=4;for(let k=x0-40;k<x1;k+=26){x.beginPath();x.moveTo(k,top+mH);x.lineTo(k+mH,top);x.stroke()}x.restore();
   x.fillStyle='#d8cfa8';x.fillRect(x0,bot-acH,x1-x0,acH);
-  const sc=c.ok?(x1-x0)/c.D:0;
-  const pos=m=>Math.min(x1,Math.max(x0,x0+(m-c.ini)*c.s*sc));
+  const sc=ok?(x1-x0)/D:0;
+  const raw=m=>x0+(m-ini)*s*sc,pos=m=>Math.min(x1,Math.max(x0,raw(m)));
+  const hoyTs=c.ok?c.ts:[];
   rows.filter(r=>r.i!=null).forEach(r=>{
     x.fillStyle='#e6e4dc';x.fillRect(x0,r.y,x1-x0,r.h);
-    const mine=c.ok?c.ts.filter(t=>t.c===r.i):[];
-    if(!mine.length){x.fillStyle='#8a8f93';x.font='600 28px '+BF;x.textAlign='center';x.fillText('Sin trabajo',(x0+x1)/2,r.y+r.h/2+10);return}
+    if(!ok){x.fillStyle='#8a8f93';x.font='600 28px '+BF;x.textAlign='center';x.fillText('Sin datos',(x0+x1)/2,r.y+r.h/2+10);return}
+    const pv=prev.flatMap(h=>h.ts.filter(t=>t.c===r.i).map(t=>({...t,f:h.fecha}))).filter(t=>Math.abs(pos(t.a)-pos(t.b))>0);
+    const mine=hoyTs.filter(t=>t.c===r.i);
+    if(!pv.length&&!mine.length){x.fillStyle='#8a8f93';x.font='600 28px '+BF;x.textAlign='center';x.fillText('Sin trabajo',(x0+x1)/2,r.y+r.h/2+10);return}
+    pv.forEach(t=>{const p1=pos(t.a),p2=pos(t.b),l=Math.min(p1,p2),w=Math.abs(p2-p1);
+      x.fillStyle='#a9aeb3';x.fillRect(l,r.y+8,w,r.h-16);x.strokeStyle='#7d8287';x.lineWidth=2;x.strokeRect(l+1,r.y+9,w-2,r.h-18);
+});
     mine.forEach(t=>{const p1=pos(t.a),p2=pos(t.b),l=Math.min(p1,p2),w=Math.abs(p2-p1);
       x.fillStyle='#1f2326';x.fillRect(l,r.y,w,r.h);x.strokeStyle='#c0392b';x.lineWidth=3;x.beginPath();x.moveTo(p1,r.y);x.lineTo(p1,r.y+r.h);x.moveTo(p2,r.y);x.lineTo(p2,r.y+r.h);x.stroke();
       x.fillStyle='#fff';x.textAlign='center';x.font='700 28px '+BF;
@@ -253,37 +312,57 @@ function dibujar(){
       else if(w>x.measureText(t2).width+20){x.fillText(t2,l+w/2,r.y+r.h/2-4);x.font='600 24px '+BF;x.fillText(t3,l+w/2,r.y+r.h/2+28)}
       else if(w>x.measureText(t3).width+16)x.fillText(t3,l+w/2,r.y+r.h/2+10);
     });
+    const tapa=mine.map(t=>[Math.min(pos(t.a),pos(t.b)),Math.max(pos(t.a),pos(t.b))]);
+    pv.forEach(t=>{let seg=[[Math.min(pos(t.a),pos(t.b)),Math.max(pos(t.a),pos(t.b))]];
+      tapa.forEach(([a,b])=>{seg=seg.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[[p,a],[b,q]].filter(([u,v])=>v-u>1))});
+      const best=seg.sort((u,v)=>(v[1]-v[0])-(u[1]-u[0]))[0];if(!best)return;
+      x.fillStyle='#2f3337';x.font='600 24px '+BF;x.textAlign='center';const lab=dm(t.f),bw=best[1]-best[0];
+      if(bw>x.measureText(lab).width+14)x.fillText(lab,(best[0]+best[1])/2,r.y+r.h/2+9)});
   });
   x.strokeStyle='#ffffff';x.lineWidth=5;x.setLineDash([36,26]);for(let i=1;i<3;i++){const y=top+mH+i*lH;x.beginPath();x.moveTo(x0,y);x.lineTo(x1,y);x.stroke()}
   x.setLineDash([]);x.strokeStyle='#f5d90a';x.lineWidth=5;[top+mH,bot-acH].forEach(y=>{x.beginPath();x.moveTo(x0,y);x.lineTo(x1,y);x.stroke()});
-  if(c.ok){
-    const st=paso(c.D);x.textAlign='center';
-    const marca=(m,b)=>{const px=x0+Math.abs(m-c.ini)*sc;x.strokeStyle=b?'#c0392b':'#0005';x.lineWidth=b?4:2;x.setLineDash(b?[]:[8,8]);x.beginPath();x.moveTo(px,top-14);x.lineTo(px,bot);x.stroke();x.setLineDash([]);x.fillStyle=b?'#c0392b':'#3a4046';x.font=(b?'700 30px ':'500 22px ')+BF;x.fillText(cad(m),Math.min(Math.max(px,x0+60),x1-60),top-24)};
-    const fin=c.fin;
-    let m=c.s>0?Math.ceil(c.ini/st)*st:Math.floor(c.ini/st)*st;
-    for(;c.s>0?m<fin:m>fin;m+=c.s*st){const d=Math.abs(m-c.ini)*sc;if(d>110&&(x1-x0)-d>110)marca(m,false)}
-    marca(c.ini,true);marca(fin,true);
+  if(ok){
+    const st=paso(D);x.textAlign='center';
+    const marca=(m,b)=>{const px=x0+Math.abs(m-ini)*sc;x.strokeStyle=b?'#c0392b':'#0005';x.lineWidth=b?4:2;x.setLineDash(b?[]:[8,8]);x.beginPath();x.moveTo(px,top-14);x.lineTo(px,bot);x.stroke();x.setLineDash([]);x.fillStyle=b?'#c0392b':'#3a4046';x.font=(b?'700 30px ':'500 22px ')+BF;x.fillText(cad(m),Math.min(Math.max(px,x0+60),x1-60),top-24)};
+    let m=s>0?Math.ceil(ini/st)*st:Math.floor(ini/st)*st;
+    for(;s>0?m<fin:m>fin;m+=s*st){const d=Math.abs(m-ini)*sc;if(d>150&&(x1-x0)-d>150)marca(m,false)}
+    marca(ini,true);marca(fin,true);
   }
   const ay=bot+60;x.strokeStyle='#1b1d1f';x.fillStyle='#1b1d1f';x.lineWidth=5;x.beginPath();x.moveTo(x0,ay);x.lineTo(x1-30,ay);x.stroke();
   x.beginPath();x.moveTo(x1,ay);x.lineTo(x1-36,ay-18);x.lineTo(x1-36,ay+18);x.closePath();x.fill();
-  x.font='600 28px '+BF;x.textAlign='left';x.fillText('Avance de obra: '+(c.s>0?'de menor a mayor cadenamiento':'de mayor a menor cadenamiento'),x0,ay+46);
+  x.font='600 28px '+BF;x.textAlign='left';x.fillText('Avance de obra: '+(s>0?'de menor a mayor cadenamiento':'de mayor a menor cadenamiento'),x0,ay+46);
+  // leyenda
+  x.textAlign='left';x.font='600 24px '+BF;let lx=1340;
+  x.fillStyle='#1f2326';x.fillRect(lx,ay+24,40,28);x.fillStyle='#1b1d1f';x.fillText('Hoy '+(dm($('fecha').value||'0000-00-00')),lx+50,ay+46);
+  lx+=210;x.fillStyle='#a9aeb3';x.fillRect(lx,ay+24,40,28);x.strokeStyle='#7d8287';x.lineWidth=2;x.strokeRect(lx+1,ay+25,38,26);x.fillStyle='#1b1d1f';x.fillText('Días anteriores',lx+50,ay+46);
+  // pie
   x.fillStyle='#24282c';x.fillRect(0,H-118,W,118);
-  const tot=c.tot[0]+c.tot[1]+c.tot[2],an=num(LG.ancho);
+  const an=num(LG.ancho),cob=cobertura(prev,hoyTs),hoyTot=c.tot;
+  const linea=(et,arr)=>et+LANES.map((n,i)=>n+' '+(arr[i]?fmt(arr[i],0)+' m':'—')).join('   ·   ');
   x.fillStyle='#fff';x.font='600 28px '+BF;x.textAlign='left';
-  x.fillText('Carriles: '+LANES.map((n,i)=>n+' '+(c.ok&&c.tot[i]?fmt(c.tot[i],0)+' m':'—')).join('   ·   '),60,H-70);
-  const emp=campo('Empresa');x.fillStyle='#c9ced2';x.font='500 26px '+BF;
-  x.fillText((isFinite(an)&&c.ok?'Área aprox.: '+fmt(tot*an)+' m² (ancho '+fmt(an)+' m)':'')+(emp?'   ·   Empresa: '+emp:''),60,H-30);
+  if(modo==='hoy'){
+    x.fillText(linea('Hoy: ',c.ok?hoyTot:[0,0,0]),60,H-70);
+    x.fillStyle='#c9ced2';x.font='500 26px '+BF;
+    x.fillText(linea('Acumulado: ',cob)+(isFinite(an)&&c.ok?'   ·   Área hoy: '+fmt((hoyTot[0]+hoyTot[1]+hoyTot[2])*an)+' m²':''),60,H-30);
+  }else{
+    x.fillText(linea('Acumulado: ',cob),60,H-70);
+    x.fillStyle='#c9ced2';x.font='500 26px '+BF;
+    const tot=cob[0]+cob[1]+cob[2],dias=new Set(prev.map(h=>h.fecha)).size+(c.ok?1:0);
+    x.fillText((isFinite(an)?'Área acumulada: '+fmt(tot*an)+' m² (ancho '+fmt(an)+' m)   ·   ':'')+dias+' día(s) de trabajo',60,H-30);
+  }
   x.textAlign='right';x.fillStyle='#fff';x.font='600 26px '+BF;x.fillText('Elaboró: '+(LG.elab||''),1940,H-70);
   x.fillStyle='#c9ced2';x.font='500 24px '+BF;x.fillText('Supervisión Autopista Armería – Manzanillo',1940,H-30);
-  clearTimeout(dibujar.t);dibujar.t=setTimeout(lgArchivo,250);
 }
-function lgNombre(){const c=lgCalc();return 'Larguillo_'+(c.ok?cad(c.ini).replace('+','+'):'')+'_C'+LG.cuerpo+'_'+$('fecha').value}
+function lgNombre(m){const c=lgCalc();return(m==='acu'?'Larguillo_Acumulado':'Larguillo')+(c.ok?'_'+cad(c.ini):'')+'_C'+LG.cuerpo+'_'+$('fecha').value}
+const lgFiles={hoy:null,acu:null};
 function lgArchivo(){
-  const cv=$('cv');
-  if(LG.formato==='pdf'&&window.jspdf){
-    try{const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'px',format:[2000,1100],hotfixes:['px_scaling']});d.addImage(cv.toDataURL('image/png'),'PNG',0,0,2000,1100);lgFile=new File([d.output('blob')],lgNombre()+'.pdf',{type:'application/pdf'})}catch(e){lgFile=null}
-  }else cv.toBlob(b=>{lgFile=b?new File([b],lgNombre()+'.png',{type:'image/png'}):null},'image/png');
+  [['hoy','cv'],['acu','cv2']].forEach(([m,id])=>{const cv=$(id);
+    if(LG.formato==='pdf'&&window.jspdf){
+      try{const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'px',format:[2000,1100],hotfixes:['px_scaling']});d.addImage(cv.toDataURL('image/png'),'PNG',0,0,2000,1100);lgFiles[m]=new File([d.output('blob')],lgNombre(m)+'.pdf',{type:'application/pdf'})}catch(e){lgFiles[m]=null}
+    }else cv.toBlob(b=>{lgFiles[m]=b?new File([b],lgNombre(m)+'.png',{type:'image/png'}):null},'image/png');
+  });
 }
+function lgSeleccion(){const f=[];if($('lgOn').checked&&lgFiles.hoy&&lgCalc().ok)f.push(lgFiles.hoy);if($('lgAcu').checked&&lgFiles.acu)f.push(lgFiles.acu);return f}
 
 /* ---------- Compartir ---------- */
 function copiar(t){try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}}
@@ -295,36 +374,48 @@ async function compartir(files,text){
 }
 $('share').addEventListener('click',()=>{
   const t=texto();copiar(t);const files=fotos.map(f=>f.file);
-  if(LG.on){if(!lgCalc().ok){toast('Completa el larguillo o desactívalo');return}if(lgFile)files.push(lgFile)}
+  if($('lgOn').checked&&!lgCalc().ok){toast('Completa el larguillo de hoy o desactívalo');return}
+  files.push(...lgSeleccion());
   if(!files.length){toast('Agrega fotos o el larguillo');return}
   const conTexto=$('conTexto').checked;store.set('rep_ct',conTexto);
   if(!conTexto)toast('Texto copiado: en WhatsApp pégalo como comentario');
   compartir(files,conTexto?t:'');
 });
-$('soloLg').addEventListener('click',()=>{if(!lgCalc().ok){toast('Escribe cadenamiento y longitud');return}if(!lgFile){toast('Un momento, generando…');return}compartir([lgFile],'')});
+$('soloLg').addEventListener('click',()=>{const f=lgSeleccion();if(!f.length){toast('Marca el larguillo de hoy o el acumulado');return}compartir(f,'')});
 $('copy').addEventListener('click',()=>{copiar(texto());toast('Texto copiado')});
 $('usar').addEventListener('click',()=>{const c=lgCalc();if(!c.ok){toast('Faltan datos del larguillo');return}
   const set=(n,v)=>{const i=ACT[actual].campos.indexOf(n);if(i>=0)$('c'+i).value=v};
-  set('Cadenamiento',cad(c.ini)+' al '+cad(c.fin));set('Cuerpo',LG.cuerpo);
-  const cs=[...new Set(c.ts.map(t=>t.c))].sort().map(k=>LANES[k].toLowerCase());if(cs.length)set('Carril',cs.length===1?cs[0]:cs.slice(0,-1).join(', ')+' y '+cs.at(-1));
+  set('Cuerpo',LG.cuerpo);
+  const ts=[...c.ts].sort((p,q)=>p.c-q.c||(p.a-q.a)*c.s);
+  if(ts.length===1){set('Cadenamiento',cad(ts[0].a)+' al '+cad(ts[0].b));set('Carril',LANES[ts[0].c].toLowerCase())}
+  else if(ts.length>1){set('Cadenamiento',ts.map(t=>'Carril '+LANES[t.c].toLowerCase()+': '+cad(t.a)+' al '+cad(t.b)+' ('+fmt(t.len)+' m)').join('\n'));set('Carril','')}
+  else set('Cadenamiento',cad(c.ini)+' al '+cad(c.fin));
+  autoAlto();
   guardar();preview();toast('Datos pasados al reporte')});
 
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 
 /* ---------- Eventos ---------- */
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;guardar();actual=b.dataset.k;store.set('rep_act',actual);render()});
-document.querySelector('main').addEventListener('input',e=>{const id=e.target.id;if(id==='fotos')return;if(['lgOn','ini','finc','ancho','elab'].includes(id)||/^t[abc]\d+$/.test(id))lgLeer();else if(id!=='fecha')guardar();preview()});
+document.querySelector('main').addEventListener('input',e=>{const id=e.target.id;if(id==='fotos')return;if(id==='lgAcu'){LG.acu=e.target.checked;guardarLG();return}if(e.target.classList.contains('auto'))autoAlto();if(['lgOn','ini','finc','ancho','elab'].includes(id)||/^t[abc]\d+$/.test(id))lgLeer();else if(id!=='fecha')guardar();preview()});
 for(const id of['cuerpo','sentido','formato'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG[id]=b.dataset.v;guardarLG();segs();preview()});
 $('tends').addEventListener('change',e=>{if(/^tc\d+$/.test(e.target.id)){lgLeer();preview()}});
 $('tends').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;lgLeer();LG.tendidos.splice(+b.dataset.del,1);if(!LG.tendidos.length)LG.tendidos=[{c:0,a:'',b:''}];guardarLG();tendUI();preview()});
 $('addT').addEventListener('click',()=>{lgLeer();const u=LG.tendidos.at(-1)||{c:-1,a:'',b:''};const usados=LG.tendidos.map(t=>t.c);let c=[0,1,2].find(k=>!usados.includes(k));if(c===undefined)c=(u.c+1)%3;LG.tendidos.push({c,a:u.a,b:u.b});guardarLG();tendUI();preview()});
 $('tresC').addEventListener('click',()=>{lgLeer();const u=LG.tendidos[0]||{a:'',b:''};LG.tendidos=[0,1,2].map(c=>({c,a:u.a,b:u.b}));guardarLG();tendUI();preview()});
+$('guardarAv').addEventListener('click',guardarAvance);
+$('acuFiltro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.acuFiltro=b.dataset.v;guardarLG();histUI();preview()});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='×'},3000);return}
+  HIST=HIST.filter(h=>h.id!==b.dataset.hdel);store.set('rep_hist',HIST);histUI();preview();toast('Avance borrado')});
 $('hoy').addEventListener('click',()=>{$('fecha').value=hoy();preview()});
 $('limpiar').addEventListener('click',()=>{$('obs').value='';guardar();preview()});
 
 $('fecha').value=hoy();$('lgOn').checked=LG.on;$('ini').value=LG.ini;$('finc').value=LG.fin;$('ancho').value=LG.ancho;$('elab').value=LG.elab;
 $('conTexto').checked=store.get('rep_ct')===true;
+$('lgAcu').checked=LG.acu===true;histUI();
 tendUI();segs();render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(document.fonts)document.fonts.ready.then(dibujar);
 
 /* ---------- Sin internet ---------- */
