@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reporte Obra">
+<meta name="theme-color" content="#24282c">
+<title>Reporte diario de obra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="jspdf.umd.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ec,#16181a);--card:light-dark(#fff,#22262a);--ink:light-dark(#1b1d1f,#eef0f1);--mute:light-dark(#5d6266,#a3a9ad);--line:light-dark(#dcdbd4,#363b40);--vest:#f5d90a;--asf:#24282c;--bub:light-dark(#d9fdd3,#144d37);--bubink:light-dark(#111b21,#e9edef)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+header{background:var(--asf);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px) 16px;border-bottom:6px solid var(--vest)}
+h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
+header p{margin:6px 0 0;color:#c9ced2;font-size:15px}
+main{max-width:680px;margin:0 auto;padding:16px max(4vw,14px)}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+h2 .n{background:var(--vest);color:#1b1d1f;border-radius:8px;padding:0 9px;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip,.seg button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font:600 15px Barlow,sans-serif;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--vest);border-color:var(--vest);color:#1b1d1f}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border-radius:10px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px;color:var(--mute)}
+input,textarea,select{width:100%;font:16px Barlow,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--vest);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{color:#c0392b;font-weight:600}
+.small{background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px Barlow,sans-serif;min-height:42px;cursor:pointer}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--line);border-radius:12px;padding:16px;font-weight:700;cursor:pointer;color:var(--ink)}
+.pick input{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:12px}
+.thumbs div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.lane{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,110px);align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lane input[type=checkbox]{width:26px;height:26px;min-height:0}
+.lane span{font-weight:700}
+.sw{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin:0}
+.sw input{width:26px;height:26px;min-height:0}
+canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin-top:12px;background:#fff}
+.chat{background:light-dark(#efeae2,#0b141a);border-radius:14px;padding:14px}
+.bubble{background:var(--bub);color:var(--bubink);border-radius:10px 2px 10px 10px;padding:10px 12px;margin-left:auto;max-width:94%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--asf);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;border-top:4px solid var(--vest);z-index:5}
+.bar button{flex:1;max-width:320px;min-height:52px;border-radius:12px;font:700 19px "Barlow Condensed",sans-serif;border:0;cursor:pointer}
+#copy{background:#3a4046;color:#fff}#share{background:#25d366;color:#0b141a}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reporte diario de obra</h1>
+  <p>Autopista Armería – Manzanillo · reporte, fotos y larguillo en un solo envío</p>
+  <p id="red" style="font-weight:600"></p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="n">1</span>Reporte</h2>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <div><label for="fecha">Fecha</label><input type="date" id="fecha"></div>
+      <div><label for="titulo">Actividad</label><input id="titulo"></div>
+    </div>
+    <div id="campos"></div>
+    <label for="obs">Observaciones</label>
+    <textarea id="obs" placeholder="Opcional"></textarea>
+    <div class="btnrow"><button class="small" id="hoy" type="button">Fecha de hoy</button><button class="small" id="limpiar" type="button">Borrar observaciones</button></div>
+    <p class="hint">Todo se queda guardado en este teléfono para mañana. Los campos vacíos no salen en el mensaje.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>Fotos</h2>
+    <label class="pick"><input type="file" id="fotos" accept="image/*" multiple>＋ Elegir fotos</label>
+    <div class="thumbs" id="thumbs"></div>
+    <p class="hint">Al elegir, toca «Opciones» arriba en el selector de iPhone y escoge <b>Tamaño real</b> para que no se reduzcan.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>Larguillo</h2>
+    <label class="sw"><input type="checkbox" id="lgOn"> Incluir larguillo al compartir</label>
+    <label>Cuerpo</label>
+    <div class="seg" id="cuerpo">
+      <button type="button" data-v="A">A · Armería → Manzanillo</button>
+      <button type="button" data-v="B">B · Manzanillo → Armería</button>
+    </div>
+    <label>Sentido de avance</label>
+    <div class="seg" id="sentido">
+      <button type="button" data-v="asc">Menor → mayor</button>
+      <button type="button" data-v="desc">Mayor → menor</button>
+    </div>
+    <div class="row">
+      <div><label for="ini">Cadenamiento inicial</label><input id="ini" inputmode="decimal" placeholder="80+680"></div>
+      <div><label for="lon">Longitud (m)</label><input id="lon" inputmode="decimal" placeholder="200"></div>
+    </div>
+    <p class="hint" id="fin"></p>
+    <label>Carriles trabajados <span style="font-weight:400">(longitud propia opcional)</span></label>
+    <div id="lanes"></div>
+    <div class="row">
+      <div><label for="ancho">Ancho de carril (m)</label><input id="ancho" inputmode="decimal" value="3.50"></div>
+      <div><label for="elab">Elaboró</label><input id="elab" value="Ing. Cesar Ezequiel Tafoya Garibay"></div>
+    </div>
+    <label>Formato</label>
+    <div class="seg" id="formato">
+      <button type="button" data-v="png">Imagen</button>
+      <button type="button" data-v="pdf">PDF</button>
+    </div>
+    <canvas id="cv" width="2000" height="1100" aria-label="Vista previa del larguillo"></canvas>
+    <div class="btnrow">
+      <button class="small" id="usar" type="button">Pasar cadenamiento y cuerpo al reporte</button>
+      <button class="small" id="soloLg" type="button">Compartir solo el larguillo</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Así se verá el texto</h2>
+    <div class="chat"><div class="bubble" id="prev"></div></div>
+    <p class="hint">Al compartir, el texto también se copia solo. Si WhatsApp no lo pone con las fotos, mantén presionado en el comentario y pega.</p>
+  </section>
+</main>
+
+<div class="bar">
+  <button id="copy" type="button">Copiar texto</button>
+  <button id="share" type="button">Compartir a WhatsApp</button>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const ACT={
+  base:{nombre:'Base asfáltica',titulo:'Tendido de Base Asfáltica',campos:['Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Planta de producción','Temp. promedio de tendido']},
+  carpeta:{nombre:'Carpeta asfáltica',titulo:'Tendido de Carpeta Asfáltica',campos:['Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Planta de producción','Temp. promedio de tendido']},
+  riego:{nombre:'Riego de liga',titulo:'Riego de Liga',campos:['Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Producto','Dosificación']},
+  concreto:{nombre:'Colado de concreto',titulo:'Colado de Concreto',campos:['Elemento','Empresa','Ubicación','Cadenamiento','Cuerpo',"f'c",'Volumen colado','Revenimiento','Concretera']},
+  calas:{nombre:'Calas de compactación',titulo:'Calas de Grado de Compactación',campos:['Capa','Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Grado de compactación','Resultado']},
+  rutina:{nombre:'Recorrido de tramo',titulo:'Supervisión Rutinaria del Tramo',campos:['Ubicación','Cadenamiento','Cuerpo','Actividad revisada']}
+};
+const LANES=['Alta','Media','Baja'];
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let actual=ACT[store.get('rep_act')]?store.get('rep_act'):'base';
+let fotos=[];
+const LG=Object.assign({on:true,cuerpo:'A',sentido:'asc',ini:'',lon:'',ancho:'3.50',elab:'Ing. Cesar Ezequiel Tafoya Garibay',formato:'png',lanes:[{on:true,lon:''},{on:false,lon:''},{on:false,lon:''}]},store.get('rep_lg')||{});
+let lgFile=null;
+
+function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fechaTexto(v){if(!v)return'';const[y,m,d]=v.split('-').map(Number);const f=new Date(y,m-1,d);return DIAS[f.getDay()]+' '+String(d).padStart(2,'0')+'/'+MESES[m-1]+'/'+y}
+function punto(s){s=s.trim();return /[.!?:]$/.test(s)?s:s+'.'}
+function num(s){const v=parseFloat(String(s).replace(',','.'));return isFinite(v)?v:NaN}
+function parseCad(s){s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;const m=s.match(/^(\d+)\+(\d+(?:[.,]\d+)?)$/);if(m)return +m[1]*1000+num(m[2]);return num(s)}
+function cad(m){const neg=m<0;m=Math.abs(Math.round(m*100)/100);const km=Math.floor(m/1000);let r=m-km*1000;r=Math.round(r*100)/100;const ent=Math.floor(r);const dec=r-ent;let t=km+'+'+String(ent).padStart(3,'0');if(dec>0.001)t+=(dec.toFixed(2)).slice(1);return(neg?'-':'')+t}
+function fmt(n,d=2){return n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d})}
+
+/* ---------- Reporte ---------- */
+function datos(){return store.get('rep_'+actual)||{}}
+function render(){
+  const a=ACT[actual],g=datos();
+  $('chips').innerHTML=Object.entries(ACT).map(([k,x])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===actual}">${esc(x.nombre)}</button>`).join('');
+  $('titulo').value=g.titulo??a.titulo;$('obs').value=g.obs??'';
+  $('campos').innerHTML='<div class="row">'+a.campos.map((n,i)=>`<div><label for="c${i}">${esc(n)}</label><input id="c${i}" value="${esc(g.c&&g.c[n]!=null?g.c[n]:'')}"></div>`).join('')+'</div>';
+  preview();
+}
+function guardar(){const a=ACT[actual],c={};a.campos.forEach((n,i)=>c[n]=$('c'+i).value);store.set('rep_'+actual,{titulo:$('titulo').value,obs:$('obs').value,c});store.set('rep_act',actual)}
+function campo(n){const i=ACT[actual].campos.indexOf(n);return i<0?'':$('c'+i).value.trim()}
+function texto(){
+  const a=ACT[actual],L=[];const f=fechaTexto($('fecha').value);if(f)L.push(f);
+  const t=$('titulo').value.trim();if(t)L.push('*'+t+'*');
+  a.campos.forEach((n,i)=>{const v=$('c'+i).value.trim();if(v)L.push('*'+n+':* '+punto(v))});
+  const o=$('obs').value.trim();if(o){L.push('');L.push('*Observaciones:* '+punto(o))}
+  return L.join('\n');
+}
+function preview(){$('prev').innerHTML=esc(texto()).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')||'<span style="opacity:.6">Llena los datos…</span>';dibujar()}
+
+/* ---------- Fotos ---------- */
+function thumbs(){$('thumbs').innerHTML=fotos.map((f,i)=>`<div><img src="${f.url}" alt=""><button type="button" data-i="${i}" aria-label="Quitar foto">×</button></div>`).join('')}
+$('fotos').addEventListener('change',e=>{for(const f of e.target.files)fotos.push({file:f,url:URL.createObjectURL(f)});e.target.value='';thumbs();toast(fotos.length+' foto(s) listas')});
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;URL.revokeObjectURL(fotos[i].url);fotos.splice(i,1);thumbs()});
+
+/* ---------- Larguillo ---------- */
+function segs(){for(const id of['cuerpo','sentido','formato'])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===LG[id])}
+function lanesUI(){$('lanes').innerHTML=LANES.map((n,i)=>`<div class="lane"><input type="checkbox" id="ln${i}" ${LG.lanes[i].on?'checked':''}><span>Carril ${n.toLowerCase()}</span><input id="ll${i}" inputmode="decimal" placeholder="m" value="${esc(LG.lanes[i].lon)}" aria-label="Longitud carril ${n}"></div>`).join('')}
+function lgLeer(){
+  LG.on=$('lgOn').checked;LG.ini=$('ini').value;LG.lon=$('lon').value;LG.ancho=$('ancho').value;LG.elab=$('elab').value;
+  LANES.forEach((_,i)=>{LG.lanes[i].on=$('ln'+i).checked;LG.lanes[i].lon=$('ll'+i).value});store.set('rep_lg',LG);
+}
+function lgCalc(){
+  const ini=parseCad(LG.ini),L=num(LG.lon),s=LG.sentido==='asc'?1:-1;
+  const lanes=LG.lanes.map((l,i)=>{const len=l.on?(isFinite(num(l.lon))&&num(l.lon)>0?num(l.lon):L):0;return{n:LANES[i],on:l.on&&len>0,len}});
+  const D=Math.max(...lanes.map(l=>l.len),isFinite(L)?L:0);
+  return{ini,L,s,lanes,D,ok:isFinite(ini)&&D>0,fin:ini+s*(isFinite(L)?L:D)};
+}
+function paso(D){return D<=60?5:D<=150?10:D<=400?20:D<=1000?50:D<=2500?100:500}
+function dibujar(){
+  const c=lgCalc(),cv=$('cv'),x=cv.getContext('2d'),W=2000,H=1100,CF='"Barlow Condensed",sans-serif',BF='Barlow,sans-serif';
+  $('fin').innerHTML=c.ok?`Termina en <b>${cad(c.fin)}</b>`+((c.ini<44000||c.ini>95600)?' · <span class="warn">fuera del tramo 44+000 – 95+600</span>':''):'Escribe el cadenamiento inicial y la longitud.';
+  x.clearRect(0,0,W,H);x.fillStyle='#fbfaf6';x.fillRect(0,0,W,H);
+  x.fillStyle='#24282c';x.fillRect(0,0,W,172);x.fillStyle='#f5d90a';x.fillRect(0,172,W,10);
+  x.fillStyle='#fff';x.font='700 58px '+CF;x.textAlign='left';x.fillText('LARGUILLO DE OBRA',60,82);
+  x.font='500 32px '+BF;x.fillStyle='#d5d9dc';x.fillText(($('titulo').value.trim()||'Actividad')+'  ·  '+(fechaTexto($('fecha').value)||''),60,136);
+  x.textAlign='right';x.fillStyle='#f5d90a';x.font='700 66px '+CF;x.fillText('CUERPO '+LG.cuerpo,1940,86);
+  x.fillStyle='#d5d9dc';x.font='500 28px '+BF;x.fillText('Circulación: '+(LG.cuerpo==='A'?'Armería → Manzanillo':'Manzanillo → Armería'),1940,138);
+  const x0=270,x1=1900,top=290,mH=34,lH=146,gap=0,acH=46;
+  const rows=[{t:'Muro central',y:top,h:mH}];LANES.forEach((n,i)=>rows.push({t:'Carril '+n.toLowerCase(),y:top+mH+i*lH,h:lH,i}));
+  rows.push({t:'Acotamiento',y:top+mH+3*lH,h:acH});const bot=top+mH+3*lH+acH;
+  x.textAlign='left';
+  rows.forEach(r=>{x.fillStyle='#1b1d1f';x.font=(r.i!=null?'700 30px ':'600 24px ')+BF;x.fillText(r.t,36,r.y+r.h/2+10)});
+  x.fillStyle='#9aa0a5';x.fillRect(x0,top,x1-x0,mH);
+  x.save();x.beginPath();x.rect(x0,top,x1-x0,mH);x.clip();x.strokeStyle='#6f757a';x.lineWidth=4;for(let k=x0-40;k<x1;k+=26){x.beginPath();x.moveTo(k,top+mH);x.lineTo(k+mH,top);x.stroke()}x.restore();
+  x.fillStyle='#d8cfa8';x.fillRect(x0,bot-acH,x1-x0,acH);
+  const sc=c.ok?(x1-x0)/c.D:0;
+  rows.filter(r=>r.i!=null).forEach(r=>{
+    x.fillStyle='#e6e4dc';x.fillRect(x0,r.y,x1-x0,r.h);
+    const l=c.lanes[r.i];
+    if(c.ok&&l.on){const w=l.len*sc;x.fillStyle='#1f2326';x.fillRect(x0,r.y,w,r.h);
+      x.fillStyle='#fff';x.font='700 30px '+BF;x.textAlign='center';const t=cad(c.ini)+'  →  '+cad(c.ini+c.s*l.len)+'   ·   '+fmt(l.len)+' m';
+      if(w>x.measureText(t).width+40)x.fillText(t,x0+w/2,r.y+r.h/2+11);else{x.fillStyle='#1b1d1f';x.textAlign='left';x.fillText(fmt(l.len)+' m',Math.min(x0+w+14,x1-200),r.y+r.h/2+11)}}
+    else{x.fillStyle='#8a8f93';x.font='600 28px '+BF;x.textAlign='center';x.fillText('Sin trabajo',(x0+x1)/2,r.y+r.h/2+10)}
+  });
+  x.strokeStyle='#ffffff';x.lineWidth=5;x.setLineDash([36,26]);for(let i=1;i<3;i++){const y=top+mH+i*lH;x.beginPath();x.moveTo(x0,y);x.lineTo(x1,y);x.stroke()}
+  x.setLineDash([]);x.strokeStyle='#f5d90a';x.lineWidth=5;[top+mH,bot-acH].forEach(y=>{x.beginPath();x.moveTo(x0,y);x.lineTo(x1,y);x.stroke()});
+  if(c.ok){
+    const st=paso(c.D);x.textAlign='center';
+    const marca=(m,b)=>{const px=x0+Math.abs(m-c.ini)*sc;x.strokeStyle=b?'#c0392b':'#0005';x.lineWidth=b?4:2;x.setLineDash(b?[]:[8,8]);x.beginPath();x.moveTo(px,top-14);x.lineTo(px,bot);x.stroke();x.setLineDash([]);x.fillStyle=b?'#c0392b':'#3a4046';x.font=(b?'700 30px ':'500 22px ')+BF;x.fillText(cad(m),Math.min(Math.max(px,x0+60),x1-60),top-24)};
+    const fin=c.ini+c.s*c.D;
+    let m=c.s>0?Math.ceil(c.ini/st)*st:Math.floor(c.ini/st)*st;
+    for(;c.s>0?m<fin:m>fin;m+=c.s*st){const d=Math.abs(m-c.ini)*sc;if(d>110&&(x1-x0)-d>110)marca(m,false)}
+    marca(c.ini,true);marca(fin,true);
+  }
+  const ay=bot+60;x.strokeStyle='#1b1d1f';x.fillStyle='#1b1d1f';x.lineWidth=5;x.beginPath();x.moveTo(x0,ay);x.lineTo(x1-30,ay);x.stroke();
+  x.beginPath();x.moveTo(x1,ay);x.lineTo(x1-36,ay-18);x.lineTo(x1-36,ay+18);x.closePath();x.fill();
+  x.font='600 28px '+BF;x.textAlign='left';x.fillText('Avance de obra: '+(LG.sentido==='asc'?'de menor a mayor cadenamiento':'de mayor a menor cadenamiento'),x0,ay+46);
+  x.fillStyle='#24282c';x.fillRect(0,H-118,W,118);
+  const tot=c.lanes.reduce((a,l)=>a+(l.on?l.len:0),0),an=num(LG.ancho);
+  x.fillStyle='#fff';x.font='600 28px '+BF;x.textAlign='left';
+  x.fillText('Carriles: '+c.lanes.map(l=>l.n+' '+(l.on&&c.ok?fmt(l.len,0)+' m':'—')).join('   ·   '),60,H-70);
+  const emp=campo('Empresa');x.fillStyle='#c9ced2';x.font='500 26px '+BF;
+  x.fillText((isFinite(an)&&c.ok?'Área aprox.: '+fmt(tot*an)+' m² (ancho '+fmt(an)+' m)':'')+(emp?'   ·   Empresa: '+emp:''),60,H-30);
+  x.textAlign='right';x.fillStyle='#fff';x.font='600 26px '+BF;x.fillText('Elaboró: '+(LG.elab||''),1940,H-70);
+  x.fillStyle='#c9ced2';x.font='500 24px '+BF;x.fillText('Supervisión Autopista Armería – Manzanillo',1940,H-30);
+  clearTimeout(dibujar.t);dibujar.t=setTimeout(lgArchivo,250);
+}
+function lgNombre(){const c=lgCalc();return 'Larguillo_'+(c.ok?cad(c.ini).replace('+','+'):'')+'_C'+LG.cuerpo+'_'+$('fecha').value}
+function lgArchivo(){
+  const cv=$('cv');
+  if(LG.formato==='pdf'&&window.jspdf){
+    try{const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'px',format:[2000,1100],hotfixes:['px_scaling']});d.addImage(cv.toDataURL('image/png'),'PNG',0,0,2000,1100);lgFile=new File([d.output('blob')],lgNombre()+'.pdf',{type:'application/pdf'})}catch(e){lgFile=null}
+  }else cv.toBlob(b=>{lgFile=b?new File([b],lgNombre()+'.png',{type:'image/png'}):null},'image/png');
+}
+
+/* ---------- Compartir ---------- */
+function copiar(t){try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}}
+async function compartir(files,text){
+  if(!navigator.share){toast('Este navegador no puede compartir. Ábrelo en Safari.');return}
+  const data={files};if(text)data.text=text;
+  if(files.length&&navigator.canShare&&!navigator.canShare({files})){toast('No se pudieron preparar los archivos');return}
+  try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')toast('No se pudo compartir: '+e.message)}
+}
+$('share').addEventListener('click',()=>{
+  const t=texto();copiar(t);const files=fotos.map(f=>f.file);
+  if(LG.on){if(!lgCalc().ok){toast('Completa el larguillo o desactívalo');return}if(lgFile)files.push(lgFile)}
+  if(!files.length){toast('Agrega fotos o el larguillo');return}
+  compartir(files,t);
+});
+$('soloLg').addEventListener('click',()=>{if(!lgCalc().ok){toast('Escribe cadenamiento y longitud');return}if(!lgFile){toast('Un momento, generando…');return}compartir([lgFile],'')});
+$('copy').addEventListener('click',()=>{copiar(texto());toast('Texto copiado')});
+$('usar').addEventListener('click',()=>{const c=lgCalc();if(!c.ok){toast('Faltan datos del larguillo');return}
+  const set=(n,v)=>{const i=ACT[actual].campos.indexOf(n);if(i>=0)$('c'+i).value=v};
+  const a=Math.min(c.ini,c.fin),b=Math.max(c.ini,c.fin);set('Cadenamiento',cad(c.ini)+' al '+cad(c.fin));set('Cuerpo',LG.cuerpo);
+  const cs=c.lanes.filter(l=>l.on).map(l=>l.n.toLowerCase());if(cs.length)set('Carril',cs.length===1?cs[0]:cs.slice(0,-1).join(', ')+' y '+cs.at(-1));
+  guardar();preview();toast('Datos pasados al reporte')});
+
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+/* ---------- Eventos ---------- */
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;guardar();actual=b.dataset.k;store.set('rep_act',actual);render()});
+document.querySelector('main').addEventListener('input',e=>{const id=e.target.id;if(id==='fotos')return;if(['lgOn','ini','lon','ancho','elab'].includes(id)||/^l[nl]\d$/.test(id))lgLeer();else if(id!=='fecha')guardar();preview()});
+for(const id of['cuerpo','sentido','formato'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG[id]=b.dataset.v;store.set('rep_lg',LG);segs();preview()});
+$('hoy').addEventListener('click',()=>{$('fecha').value=hoy();preview()});
+$('limpiar').addEventListener('click',()=>{$('obs').value='';guardar();preview()});
+
+$('fecha').value=hoy();$('lgOn').checked=LG.on;$('ini').value=LG.ini;$('lon').value=LG.lon;$('ancho').value=LG.ancho;$('elab').value=LG.elab;
+lanesUI();segs();render();
+if(document.fonts)document.fonts.ready.then(dibujar);
+
+/* ---------- Sin internet ---------- */
+function red(){const on=navigator.onLine;$('red').textContent=on?'● Con internet':'● Sin internet — todo sigue funcionando; WhatsApp enviará cuando regrese la señal';$('red').style.color=on?'#7fd88f':'#f5d90a'}
+addEventListener('online',red);addEventListener('offline',red);red();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
