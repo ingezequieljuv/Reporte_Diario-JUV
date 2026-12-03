@@ -12,6 +12,33 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="favicon.png?v=2">
+<script>
+/* Si algo falla al abrir, mostrar aviso con botón para reparar sin borrar los avances */
+function mostrarFalla(err){
+  try{
+    if(document.getElementById('falla'))return;
+    var d=document.createElement('div');d.id='falla';
+    d.style.cssText='position:fixed;inset:0;z-index:9999;background:#24282c;color:#fff;font:16px system-ui,sans-serif;padding:24px;overflow:auto';
+    d.innerHTML='<h2 style="margin:0 0 12px">La app no pudo abrir</h2><p>Toca <b>Reparar</b>. Se descarga la versión nueva y <b>tus avances guardados no se borran</b>.</p>'+
+      '<button id="fRep" style="font-size:18px;padding:14px 20px;border-radius:10px;border:0;background:#f5d90a;color:#000;width:100%;margin:12px 0">Reparar</button>'+
+      '<button id="fIni" style="font-size:15px;padding:12px 20px;border-radius:10px;border:1px solid #888;background:none;color:#fff;width:100%">Si sigue fallando: reiniciar ajustes (conserva avances)</button>'+
+      '<p style="opacity:.6;font-size:12px;margin-top:16px">Detalle: '+String(err&&err.message||err).replace(/</g,'&lt;')+'</p>';
+    (document.body||document.documentElement).appendChild(d);
+    document.getElementById('fRep').onclick=reparar;
+    document.getElementById('fIni').onclick=function(){
+      try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('rep_')===0&&k!=='rep_hist')localStorage.removeItem(k)})}catch(e){}
+      reparar();
+    };
+  }catch(e){}
+}
+function reparar(){
+  var p=[];
+  try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}
+  try{if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(e){}
+  Promise.all(p).catch(function(){}).then(function(){location.replace(location.pathname+'?v='+Date.now())});
+}
+window.addEventListener('error',function(e){if(!e.filename||e.filename.indexOf(location.origin)===0)mostrarFalla(e.error||e.message)});
+</script>
 <script src="jspdf.umd.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f1ec,#16181a);--card:light-dark(#fff,#22262a);--ink:light-dark(#1b1d1f,#eef0f1);--mute:light-dark(#5d6266,#a3a9ad);--line:light-dark(#dcdbd4,#363b40);--vest:#f5d90a;--asf:#24282c;--bub:light-dark(#d9fdd3,#144d37);--bubink:light-dark(#111b21,#e9edef)}
@@ -161,7 +188,7 @@ canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);ma
 <div id="toast" role="status"></div>
 
 <script>
-{
+try{
 const ACT={
   base:{nombre:'Base asfáltica',titulo:'Tendido de Base Asfáltica',campos:['Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Planta de producción','Temp. de producción','Temp. promedio de tendido']},
   carpeta:{nombre:'Carpeta asfáltica',titulo:'Tendido de Carpeta Asfáltica',campos:['Empresa','Ubicación','Cadenamiento','Cuerpo','Carril','Planta de producción','Temp. de producción','Temp. promedio de tendido']},
@@ -179,7 +206,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let actual=ACT[store.get('rep_act')]?store.get('rep_act'):'base';
 let fotos=[];
 const LG=Object.assign({on:true,cuerpo:'A',sentido:'asc',ini:'',fin:'',ancho:'3.50',elab:'Ing. Cesar Ezequiel Tafoya Garibay',formato:'png',tendidos:[{c:0,a:'',b:''}]},store.get('rep_lg2')||{});
-if(!Array.isArray(LG.tendidos)||!LG.tendidos.length)LG.tendidos=[{c:0,a:'',b:''}];
+if(!Array.isArray(LG.tendidos))LG.tendidos=[];
+LG.tendidos=LG.tendidos.filter(t=>t&&typeof t==='object').map(t=>({c:[0,1,2].includes(+t.c)?+t.c:0,a:t.a==null?'':String(t.a),b:t.b==null?'':String(t.b)}));
+if(!LG.tendidos.length)LG.tendidos=[{c:0,a:'',b:''}];
+for(const k of['ini','fin','ancho','elab'])if(LG[k]==null)LG[k]='';else LG[k]=String(LG[k]);
+if(!['A','B'].includes(LG.cuerpo))LG.cuerpo='A';
 
 function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fechaTexto(v){if(!v)return'';const[y,m,d]=v.split('-').map(Number);const f=new Date(y,m-1,d);return DIAS[f.getDay()]+' '+String(d).padStart(2,'0')+'/'+MESES[m-1]+'/'+y}
@@ -242,6 +273,7 @@ function lgCalc(){
 function paso(D){return D<=60?5:D<=150?10:D<=400?20:D<=1000?50:D<=2500?100:500}
 /* ---------- Avances guardados ---------- */
 let HIST=store.get('rep_hist');if(!Array.isArray(HIST))HIST=[];
+HIST=HIST.filter(x=>x&&typeof x==='object'&&typeof x.fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.fecha)&&Array.isArray(x.ts)).map(x=>({id:String(x.id||x.fecha+'|'+x.cuerpo+'|'+x.act),fecha:x.fecha,cuerpo:String(x.cuerpo||'A'),act:String(x.act||'Actividad'),ts:x.ts.filter(t=>t&&[0,1,2].includes(+t.c)&&isFinite(+t.a)&&isFinite(+t.b)).map(t=>({c:+t.c,a:+t.a,b:+t.b}))}));
 function previos(){const f=$('fecha').value,t=$('titulo').value.trim();return HIST.filter(h=>h.cuerpo===LG.cuerpo&&h.fecha<f&&(LG.acuFiltro==='todas'||h.act===t))}
 function union(iv){const s=iv.map(([a,b])=>[Math.min(a,b),Math.max(a,b)]).sort((p,q)=>p[0]-q[0]);let tot=0,cur=null;for(const [a,b] of s){if(!cur||a>cur[1]){if(cur)tot+=cur[1]-cur[0];cur=[a,b]}else cur[1]=Math.max(cur[1],b)}if(cur)tot+=cur[1]-cur[0];return tot}
 function cobertura(prev,ts){return[0,1,2].map(k=>union([...prev.flatMap(h=>h.ts.filter(t=>t.c===k).map(t=>[t.a,t.b])),...ts.filter(t=>t.c===k).map(t=>[t.a,t.b])]))}
@@ -421,8 +453,8 @@ if(document.fonts)document.fonts.ready.then(dibujar);
 /* ---------- Sin internet ---------- */
 function red(){const on=navigator.onLine;$('red').textContent=on?'● Con internet':'● Sin internet — todo sigue funcionando; WhatsApp enviará cuando regrese la señal';$('red').style.color=on?'#7fd88f':'#f5d90a'}
 addEventListener('online',red);addEventListener('offline',red);red();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+}catch(err){mostrarFalla(err)}
 </script>
 </body>
 </html>

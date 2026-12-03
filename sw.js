@@ -1,6 +1,6 @@
 // Copia sin internet de la app "Reporte diario de obra".
 // Si cambias index.html u otro archivo, sube también este archivo con un número de VERSION nuevo.
-const VERSION = 'reporte-obra-v5';
+const VERSION = 'reporte-obra-v6';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(req)
         .then(r => { const copia = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copia)); return r; })
-        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')).then(r => r || Response.error()))
     );
     return;
   }
@@ -49,11 +49,13 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Resto de archivos propios: copia guardada primero, internet si no está.
+  // Resto de archivos propios: primero internet (siempre la versión nueva), si no hay señal usa la copia guardada.
   if (url.origin === location.origin) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-      if (r.ok) { const copia = r.clone(); caches.open(VERSION).then(c => c.put(req, copia)); }
-      return r;
-    })));
+    e.respondWith(
+      fetch(req).then(r => {
+        if (r.ok) { const copia = r.clone(); caches.open(VERSION).then(c => c.put(req, copia)); }
+        return r;
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || Response.error()))
+    );
   }
 });
